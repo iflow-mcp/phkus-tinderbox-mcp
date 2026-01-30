@@ -610,31 +610,44 @@ async def tinderbox_update_attribute(params: UpdateAttributeInput) -> str:
         return f"Error updating attribute: {str(e)}"
 
 
+def main():
+    """Main entry point for the MCP server."""
+    # Check if stdio transport is requested
+    transport = os.getenv("MCP_TRANSPORT", "stdio")
+    
+    if transport == "stdio":
+        # Run with stdio transport for MCP clients
+        mcp.run(transport="stdio")
+    else:
+        # Run with HTTP transport (requires OAuth)
+        # Verify applescripts directory exists
+        if not APPLESCRIPT_DIR.exists():
+            print(f"Error: AppleScript directory '{APPLESCRIPT_DIR}' does not exist.", file=sys.stderr)
+            sys.exit(1)
+
+        # Verify required configuration
+        if not GITHUB_CLIENT_ID or not GITHUB_CLIENT_SECRET:
+            print("Error: GitHub OAuth credentials required.", file=sys.stderr)
+            print("Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET environment variables.", file=sys.stderr)
+            print("See README.md for setup instructions.", file=sys.stderr)
+            sys.exit(1)
+
+        if not DEFAULT_DOCUMENT:
+            print("Warning: DEFAULT_DOCUMENT not set. Tools will require explicit 'document' parameter.", file=sys.stderr)
+
+        # Run the server with HTTP transport
+        print(f"Starting Tinderbox MCP Server on http://{SERVER_HOST}:{SERVER_PORT}", file=sys.stderr)
+        print(f"MCP endpoint: http://{SERVER_HOST}:{SERVER_PORT}/mcp", file=sys.stderr)
+        print(f"AppleScript directory: {APPLESCRIPT_DIR.absolute()}", file=sys.stderr)
+        if DEFAULT_DOCUMENT:
+            print(f"Default document: {DEFAULT_DOCUMENT}", file=sys.stderr)
+        print("", file=sys.stderr)
+        print("Add this URL as a Connector in Claude settings:", file=sys.stderr)
+        print(f"  http://{SERVER_HOST}:{SERVER_PORT}/mcp", file=sys.stderr)
+        print("", file=sys.stderr)
+
+        mcp.run(transport="http")
+
+
 if __name__ == "__main__":
-    # Verify applescripts directory exists
-    if not APPLESCRIPT_DIR.exists():
-        print(f"Error: AppleScript directory '{APPLESCRIPT_DIR}' does not exist.", file=sys.stderr)
-        sys.exit(1)
-
-    # Verify required configuration
-    if not GITHUB_CLIENT_ID or not GITHUB_CLIENT_SECRET:
-        print("Error: GitHub OAuth credentials required.", file=sys.stderr)
-        print("Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET environment variables.", file=sys.stderr)
-        print("See README.md for setup instructions.", file=sys.stderr)
-        sys.exit(1)
-
-    if not DEFAULT_DOCUMENT:
-        print("Warning: DEFAULT_DOCUMENT not set. Tools will require explicit 'document' parameter.", file=sys.stderr)
-
-    # Run the server with HTTP transport
-    print(f"Starting Tinderbox MCP Server on http://{SERVER_HOST}:{SERVER_PORT}", file=sys.stderr)
-    print(f"MCP endpoint: http://{SERVER_HOST}:{SERVER_PORT}/mcp", file=sys.stderr)
-    print(f"AppleScript directory: {APPLESCRIPT_DIR.absolute()}", file=sys.stderr)
-    if DEFAULT_DOCUMENT:
-        print(f"Default document: {DEFAULT_DOCUMENT}", file=sys.stderr)
-    print("", file=sys.stderr)
-    print("Add this URL as a Connector in Claude settings:", file=sys.stderr)
-    print(f"  http://{SERVER_HOST}:{SERVER_PORT}/mcp", file=sys.stderr)
-    print("", file=sys.stderr)
-
-    mcp.run(transport="http")
+    main()
